@@ -148,6 +148,42 @@
 
       let allProperties: Property[] = [];
 
+      // Assign images according to property names and types.
+      function getPropertyImage(property: Property): string {
+        const title = property.title.toLowerCase();
+        const type = property.type.toLowerCase();
+
+        let filename = "";
+
+        if (title.includes("maple")) {
+          // Apartment towers
+          filename = "Gemini_Generated_Image_1d97734faec6058c (2).png";
+        } else if (title.includes("courtyard")) {
+          // Independent house with courtyard
+          filename = "Gemini_Generated_Image_1d97734faec6058c (1).png";
+        } else if (title.includes("quiet")) {
+          // Villa with swimming pool
+          filename = "Gemini_Generated_Image_740ba264d2bd8dcf (3).png";
+        } else if (title.includes("family")) {
+          // Independent house exterior
+          filename = "Gemini_Generated_Image_40d9c741610d8f24 (1).png";
+        } else if (title.includes("city view")) {
+          // Apartment balcony with city view
+          filename = "Gemini_Generated_Image_40d9c741610d8f24 (3).png";
+        } else {
+          // Fallback images according to property type
+          if (type.includes("apartment")) {
+            filename = "Gemini_Generated_Image_1d97734faec6058c (2).png";
+          } else if (type.includes("villa")) {
+            filename = "Gemini_Generated_Image_740ba264d2bd8dcf (3).png";
+          } else {
+            filename = "Gemini_Generated_Image_40d9c741610d8f24 (1).png";
+          }
+        }
+
+        return `/images/${encodeURIComponent(filename)}`;
+      }
+
       function escapeHTML(value: string): string {
         return value.replace(/[&<>"']/g, (character) => {
           const entities: Record<string, string> = {
@@ -163,6 +199,7 @@
 
       function formatPrice(price: number, purpose: string): string {
         const formatted = new Intl.NumberFormat("en-IN").format(price);
+
         return purpose.toLowerCase() === "rent"
           ? `₹${formatted} / month`
           : `₹${formatted}`;
@@ -200,12 +237,13 @@
           const type = escapeHTML(property.type);
           const purpose = escapeHTML(property.purpose);
           const description = escapeHTML(property.description);
+          const image = getPropertyImage(property);
 
           return `
             <article class="property-card">
               <div class="property-image">
+                <img src="${image}" alt="${title}" loading="lazy" />
                 <span class="property-tag">${purpose}</span>
-                <span class="house-symbol">⌂</span>
               </div>
 
               <div class="property-content">
@@ -362,8 +400,10 @@
           applyFilters();
         } catch (error) {
           console.error("Error loading properties:", error);
+
           grid.innerHTML =
             '<p class="message">Something went wrong while loading properties. Please try again.</p>';
+
           resultCount.textContent = "Unable to load properties";
         }
       }
@@ -559,10 +599,15 @@
       .property-image {
         height: 190px;
         position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        overflow: hidden;
         background: #e5e7dc;
+      }
+
+      .property-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
       }
 
       .property-tag {
@@ -574,12 +619,6 @@
         color: white;
         border-radius: 3px;
         font-size: 11px;
-      }
-
-      .house-symbol {
-        color: #899477;
-        font-family: Georgia, serif;
-        font-size: 85px;
       }
 
       .property-content {

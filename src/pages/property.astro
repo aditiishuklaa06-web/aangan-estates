@@ -35,7 +35,9 @@
 
       <section id="property-content" hidden>
         <div class="hero">
-          <div class="placeholder">⌂</div>
+          <div class="property-image">
+            <img id="property-image" src="" alt="Property image" />
+          </div>
 
           <div class="hero-info">
             <span id="purpose" class="tag"></span>
@@ -54,17 +56,14 @@
               <strong id="bedrooms">0</strong>
               <span>Bedrooms</span>
             </div>
-
             <div>
               <strong id="bathrooms">0</strong>
               <span>Bathrooms</span>
             </div>
-
             <div>
               <strong id="area">0</strong>
               <span>Area (sq. ft.)</span>
             </div>
-
             <div>
               <strong id="type"></strong>
               <span>Property Type</span>
@@ -77,151 +76,161 @@
         </div>
       </section>
     </main>
-
-    <script>
-      import { db } from "../lib/firebase";
-      import { doc, getDoc } from "firebase/firestore";
-
-      const propertyId = new URLSearchParams(window.location.search).get("id");
-
-      const loading = document.getElementById("loading") as HTMLParagraphElement | null;
-      const error = document.getElementById("error") as HTMLParagraphElement | null;
-      const content = document.getElementById("property-content") as HTMLElement | null;
-
-      const titleElement = document.getElementById("title") as HTMLHeadingElement | null;
-      const cityElement = document.getElementById("city") as HTMLParagraphElement | null;
-      const purposeElement = document.getElementById("purpose") as HTMLSpanElement | null;
-      const descriptionElement = document.getElementById("description") as HTMLParagraphElement | null;
-      const typeElement = document.getElementById("type") as HTMLElement | null;
-      const bedroomsElement = document.getElementById("bedrooms") as HTMLElement | null;
-      const bathroomsElement = document.getElementById("bathrooms") as HTMLElement | null;
-      const areaElement = document.getElementById("area") as HTMLElement | null;
-      const priceElement = document.getElementById("price") as HTMLHeadingElement | null;
-      const enquiryLink = document.getElementById("enquiry-link") as HTMLAnchorElement | null;
-
-      async function loadProperty() {
-        try {
-          if (
-            !loading ||
-            !error ||
-            !content ||
-            !titleElement ||
-            !cityElement ||
-            !purposeElement ||
-            !descriptionElement ||
-            !typeElement ||
-            !bedroomsElement ||
-            !bathroomsElement ||
-            !areaElement ||
-            !priceElement ||
-            !enquiryLink
-          ) {
-            throw new Error("Required page elements are missing");
-          }
-
-          if (!propertyId) {
-            throw new Error("Property ID missing");
-          }
-
-          const propertyRef = doc(db, "properties", propertyId);
-          const snapshot = await getDoc(propertyRef);
-
-          if (!snapshot.exists()) {
-            throw new Error("Property not found");
-          }
-
-          const data = snapshot.data();
-
-          console.log("DOCUMENT ID:", snapshot.id);
-          console.log("ALL FIRESTORE FIELDS:", Object.keys(data));
-          console.log("COMPLETE FIRESTORE DATA:", JSON.stringify(data, null, 2));
-
-          if (data.status && data.status !== "available") {
-            throw new Error("Property unavailable");
-          }
-
-          const areaFields = [
-            data.area,
-            data.sizeSqft,
-            data.size,
-            data.sqft
-          ];
-
-          const rawArea = areaFields.find(
-            value => value !== undefined && value !== null && value !== ""
-          );
-
-          const areaValue = Number(rawArea);
-
-          const bedroomsValue = Number(
-            data.bedrooms ?? data.bedroom ?? 0
-          );
-
-          const bathroomsValue = Number(
-            data.bathrooms ?? data.bathroom ?? 0
-          );
-
-          console.log("PROPERTY DATA:", data);
-          console.log("AREA VALUE:", rawArea, areaValue);
-
-          titleElement.textContent =
-            data.title ?? "Untitled Property";
-
-          cityElement.textContent =
-            data.areaName
-              ? `${data.areaName}, ${data.city ?? ""}`
-              : data.city ?? "";
-
-          purposeElement.textContent =
-            data.purpose ?? "";
-
-          descriptionElement.textContent =
-            data.description ?? "No description available.";
-
-          typeElement.textContent =
-            data.type ?? "";
-
-          bedroomsElement.textContent =
-            bedroomsValue.toLocaleString("en-IN");
-
-          bathroomsElement.textContent =
-            bathroomsValue.toLocaleString("en-IN");
-
-          areaElement.textContent =
-            Number.isFinite(areaValue) && areaValue > 0
-              ? areaValue.toLocaleString("en-IN")
-              : "Not specified";
-
-          const price = Number(data.price ?? 0);
-
-          priceElement.textContent =
-            "₹" +
-            price.toLocaleString("en-IN") +
-            (data.purpose?.toLowerCase() === "rent" ? " / month" : "");
-
-          enquiryLink.setAttribute(
-            "href",
-            `/contact?propertyId=${encodeURIComponent(propertyId)}`
-          );
-
-          document.title =
-            `${data.title ?? "Property"} | Aangan Estates`;
-
-          loading.setAttribute("hidden", "");
-          content.removeAttribute("hidden");
-
-        } catch (err) {
-          console.error("Property loading error:", err);
-
-          loading?.setAttribute("hidden", "");
-          error?.removeAttribute("hidden");
-        }
-      }
-
-      loadProperty();
-    </script>
   </body>
 </html>
+
+<script>
+  import { db } from "../lib/firebase";
+  import { doc, getDoc } from "firebase/firestore";
+
+  interface Property {
+    title: string;
+    type: string;
+  }
+
+  function getPropertyImage(property: Property): string {
+    const title = property.title.toLowerCase();
+    const type = property.type.toLowerCase();
+
+    let filename = "";
+
+    if (title.includes("maple")) {
+      filename = "Gemini_Generated_Image_1d97734faec6058c (2).png";
+    } else if (title.includes("courtyard")) {
+      filename = "Gemini_Generated_Image_1d97734faec6058c (1).png";
+    } else if (title.includes("quiet")) {
+      filename = "Gemini_Generated_Image_740ba264d2bd8dcf (3).png";
+    } else if (title.includes("family")) {
+      filename = "Gemini_Generated_Image_40d9c741610d8f24 (1).png";
+    } else if (title.includes("city view")) {
+      filename = "Gemini_Generated_Image_40d9c741610d8f24 (3).png";
+    } else if (type.includes("apartment")) {
+      filename = "Gemini_Generated_Image_1d97734faec6058c (2).png";
+    } else if (type.includes("villa")) {
+      filename = "Gemini_Generated_Image_740ba264d2bd8dcf (3).png";
+    } else {
+      filename = "Gemini_Generated_Image_40d9c741610d8f24 (1).png";
+    }
+
+    return `/images/${encodeURIComponent(filename)}`;
+  }
+
+  const propertyId = new URLSearchParams(
+    window.location.search
+  ).get("id");
+
+  const loading = document.getElementById("loading") as HTMLParagraphElement | null;
+  const error = document.getElementById("error") as HTMLParagraphElement | null;
+  const content = document.getElementById("property-content") as HTMLElement | null;
+
+  const titleElement = document.getElementById("title") as HTMLHeadingElement | null;
+  const cityElement = document.getElementById("city") as HTMLParagraphElement | null;
+  const purposeElement = document.getElementById("purpose") as HTMLSpanElement | null;
+  const descriptionElement = document.getElementById("description") as HTMLParagraphElement | null;
+  const typeElement = document.getElementById("type") as HTMLElement | null;
+  const bedroomsElement = document.getElementById("bedrooms") as HTMLElement | null;
+  const bathroomsElement = document.getElementById("bathrooms") as HTMLElement | null;
+  const areaElement = document.getElementById("area") as HTMLElement | null;
+  const priceElement = document.getElementById("price") as HTMLHeadingElement | null;
+  const enquiryLink = document.getElementById("enquiry-link") as HTMLAnchorElement | null;
+  const propertyImage = document.getElementById("property-image") as HTMLImageElement | null;
+
+  async function loadProperty(): Promise<void> {
+    try {
+      if (
+        !loading || !error || !content ||
+        !titleElement || !cityElement || !purposeElement ||
+        !descriptionElement || !typeElement ||
+        !bedroomsElement || !bathroomsElement ||
+        !areaElement || !priceElement ||
+        !enquiryLink || !propertyImage
+      ) {
+        throw new Error("Required page elements are missing");
+      }
+
+      if (!propertyId) {
+        throw new Error("Property ID missing");
+      }
+
+      const propertyRef = doc(db, "properties", propertyId);
+      const snapshot = await getDoc(propertyRef);
+
+      if (!snapshot.exists()) {
+        throw new Error("Property not found");
+      }
+
+      const data = snapshot.data();
+
+      if (data.published !== true || (data.status && data.status !== "available")) {
+        throw new Error("Property unavailable");
+      }
+
+      const property: Property = {
+        title: String(data.title ?? "Untitled Property"),
+        type: String(data.type ?? "")
+      };
+
+      const rawArea = [
+        data.area,
+        data.sizeSqft,
+        data.size,
+        data.sqft,
+        data["area "]
+      ].find(value => value !== undefined && value !== null && value !== "");
+
+      const areaValue = Number(rawArea);
+      const bedroomsValue = Number(data.bedrooms ?? data.bedroom ?? 0);
+      const bathroomsValue = Number(data.bathrooms ?? data.bathroom ?? 0);
+
+      titleElement.textContent = property.title;
+
+      cityElement.textContent = data.areaName
+        ? `${data.areaName}, ${data.city ?? ""}`
+        : String(data.city ?? "");
+
+      purposeElement.textContent = String(data.purpose ?? "");
+      descriptionElement.textContent =
+        String(data.description ?? "No description available.");
+
+      typeElement.textContent = property.type;
+
+      bedroomsElement.textContent = bedroomsValue.toLocaleString("en-IN");
+      bathroomsElement.textContent = bathroomsValue.toLocaleString("en-IN");
+
+      areaElement.textContent =
+        Number.isFinite(areaValue) && areaValue > 0
+          ? areaValue.toLocaleString("en-IN")
+          : "Not specified";
+
+      const price = Number(data.price ?? 0);
+
+      priceElement.textContent =
+        "₹" + price.toLocaleString("en-IN") +
+        (String(data.purpose ?? "").toLowerCase() === "rent"
+          ? " / month"
+          : "");
+
+      propertyImage.src = getPropertyImage(property);
+      propertyImage.alt = `${property.title} - Aangan Estates`;
+
+      enquiryLink.href =
+        `/contact?propertyId=${encodeURIComponent(propertyId)}`;
+
+      document.title = `${property.title} | Aangan Estates`;
+
+      loading.hidden = true;
+      content.hidden = false;
+
+    } catch (err) {
+      console.error("Property loading error:", err);
+
+      if (loading) loading.hidden = true;
+      if (error) error.hidden = false;
+    }
+  }
+
+  loadProperty();
+</script>
 
 <style>
   * {
@@ -257,9 +266,14 @@
 
   .nav-links a,
   .back-link {
-    color: #343d30;
+    color: #555b50;
     text-decoration: none;
     font-size: 14px;
+  }
+
+  .nav-links a:hover,
+  .back-link:hover {
+    color: #899477;
   }
 
   main {
@@ -280,19 +294,24 @@
     align-items: center;
   }
 
-  .placeholder {
-    min-height: 350px;
+  .property-image {
+    height: 380px;
+    overflow: hidden;
     background: #e8e9df;
-    display: grid;
-    place-items: center;
-    font-size: 100px;
-    color: #899477;
+  }
+
+  .property-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 
   .tag {
     display: inline-block;
     background: #e5e8dd;
-    padding: 7px 14px;
+    color: #52604b;
+    padding: 8px 15px;
     border-radius: 20px;
     font-size: 12px;
   }
@@ -308,6 +327,7 @@
 
   .hero-info p {
     color: #777;
+    line-height: 1.6;
   }
 
   .hero-info h2 {
@@ -337,6 +357,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    border: 1px solid #e9e8df;
   }
 
   .features strong {
@@ -355,6 +376,11 @@
     padding: 15px 25px;
     text-decoration: none;
     margin-top: 10px;
+    transition: background .2s;
+  }
+
+  .contact-btn:hover {
+    background: #899477;
   }
 
   [hidden] {
@@ -369,10 +395,21 @@
 
     .nav-links {
       gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    main {
+      margin-top: 30px;
     }
 
     .hero {
       grid-template-columns: 1fr;
+      gap: 25px;
+    }
+
+    .property-image {
+      height: 280px;
     }
 
     h1 {

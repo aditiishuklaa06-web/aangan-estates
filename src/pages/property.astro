@@ -1,0 +1,386 @@
+
+---
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Property Details | Aangan Estates</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+
+  <body>
+    <nav>
+      <a href="/" class="logo">Aangan Estates</a>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/properties">Properties</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+      </div>
+    </nav>
+
+    <main>
+      <a href="/properties" class="back-link">← Back to Properties</a>
+
+      <p id="loading">Loading property details...</p>
+
+      <p id="error" hidden>
+        Property not found or unavailable.
+        <a href="/properties">Browse properties</a>
+      </p>
+
+      <section id="property-content" hidden>
+        <div class="hero">
+          <div class="placeholder">⌂</div>
+
+          <div class="hero-info">
+            <span id="purpose" class="tag"></span>
+            <h1 id="title"></h1>
+            <p id="city"></p>
+            <h2 id="price"></h2>
+          </div>
+        </div>
+
+        <div class="details">
+          <h2>Property Overview</h2>
+          <p id="description"></p>
+
+          <div class="features">
+            <div>
+              <strong id="bedrooms">0</strong>
+              <span>Bedrooms</span>
+            </div>
+
+            <div>
+              <strong id="bathrooms">0</strong>
+              <span>Bathrooms</span>
+            </div>
+
+            <div>
+              <strong id="area">0</strong>
+              <span>Area (sq. ft.)</span>
+            </div>
+
+            <div>
+              <strong id="type"></strong>
+              <span>Property Type</span>
+            </div>
+          </div>
+
+          <a id="enquiry-link" href="/contact" class="contact-btn">
+            Enquire About This Property
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      import { db } from "../lib/firebase";
+      import { doc, getDoc } from "firebase/firestore";
+
+      const propertyId = new URLSearchParams(window.location.search).get("id");
+
+      const loading = document.getElementById("loading") as HTMLParagraphElement | null;
+      const error = document.getElementById("error") as HTMLParagraphElement | null;
+      const content = document.getElementById("property-content") as HTMLElement | null;
+
+      const titleElement = document.getElementById("title") as HTMLHeadingElement | null;
+      const cityElement = document.getElementById("city") as HTMLParagraphElement | null;
+      const purposeElement = document.getElementById("purpose") as HTMLSpanElement | null;
+      const descriptionElement = document.getElementById("description") as HTMLParagraphElement | null;
+      const typeElement = document.getElementById("type") as HTMLElement | null;
+      const bedroomsElement = document.getElementById("bedrooms") as HTMLElement | null;
+      const bathroomsElement = document.getElementById("bathrooms") as HTMLElement | null;
+      const areaElement = document.getElementById("area") as HTMLElement | null;
+      const priceElement = document.getElementById("price") as HTMLHeadingElement | null;
+      const enquiryLink = document.getElementById("enquiry-link") as HTMLAnchorElement | null;
+
+      async function loadProperty() {
+        try {
+          if (
+            !loading ||
+            !error ||
+            !content ||
+            !titleElement ||
+            !cityElement ||
+            !purposeElement ||
+            !descriptionElement ||
+            !typeElement ||
+            !bedroomsElement ||
+            !bathroomsElement ||
+            !areaElement ||
+            !priceElement ||
+            !enquiryLink
+          ) {
+            throw new Error("Required page elements are missing");
+          }
+
+          if (!propertyId) {
+            throw new Error("Property ID missing");
+          }
+
+          const propertyRef = doc(db, "properties", propertyId);
+          const snapshot = await getDoc(propertyRef);
+
+          if (!snapshot.exists()) {
+            throw new Error("Property not found");
+          }
+
+          const data = snapshot.data();
+
+          console.log("DOCUMENT ID:", snapshot.id);
+          console.log("ALL FIRESTORE FIELDS:", Object.keys(data));
+          console.log("COMPLETE FIRESTORE DATA:", JSON.stringify(data, null, 2));
+
+          if (data.status && data.status !== "available") {
+            throw new Error("Property unavailable");
+          }
+
+          const areaFields = [
+            data.area,
+            data.sizeSqft,
+            data.size,
+            data.sqft
+          ];
+
+          const rawArea = areaFields.find(
+            value => value !== undefined && value !== null && value !== ""
+          );
+
+          const areaValue = Number(rawArea);
+
+          const bedroomsValue = Number(
+            data.bedrooms ?? data.bedroom ?? 0
+          );
+
+          const bathroomsValue = Number(
+            data.bathrooms ?? data.bathroom ?? 0
+          );
+
+          console.log("PROPERTY DATA:", data);
+          console.log("AREA VALUE:", rawArea, areaValue);
+
+          titleElement.textContent =
+            data.title ?? "Untitled Property";
+
+          cityElement.textContent =
+            data.areaName
+              ? `${data.areaName}, ${data.city ?? ""}`
+              : data.city ?? "";
+
+          purposeElement.textContent =
+            data.purpose ?? "";
+
+          descriptionElement.textContent =
+            data.description ?? "No description available.";
+
+          typeElement.textContent =
+            data.type ?? "";
+
+          bedroomsElement.textContent =
+            bedroomsValue.toLocaleString("en-IN");
+
+          bathroomsElement.textContent =
+            bathroomsValue.toLocaleString("en-IN");
+
+          areaElement.textContent =
+            Number.isFinite(areaValue) && areaValue > 0
+              ? areaValue.toLocaleString("en-IN")
+              : "Not specified";
+
+          const price = Number(data.price ?? 0);
+
+          priceElement.textContent =
+            "₹" +
+            price.toLocaleString("en-IN") +
+            (data.purpose?.toLowerCase() === "rent" ? " / month" : "");
+
+          enquiryLink.setAttribute(
+            "href",
+            `/contact?propertyId=${encodeURIComponent(propertyId)}`
+          );
+
+          document.title =
+            `${data.title ?? "Property"} | Aangan Estates`;
+
+          loading.setAttribute("hidden", "");
+          content.removeAttribute("hidden");
+
+        } catch (err) {
+          console.error("Property loading error:", err);
+
+          loading?.setAttribute("hidden", "");
+          error?.removeAttribute("hidden");
+        }
+      }
+
+      loadProperty();
+    </script>
+  </body>
+</html>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: #f7f6f0;
+    color: #343d30;
+    font-family: "DM Sans", sans-serif;
+  }
+
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 8%;
+    border-bottom: 1px solid #e5e4dc;
+  }
+
+  .logo {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    color: #343d30;
+    text-decoration: none;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 28px;
+  }
+
+  .nav-links a,
+  .back-link {
+    color: #343d30;
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  main {
+    max-width: 1100px;
+    margin: 45px auto;
+    padding: 0 24px;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 30px;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 45px;
+    align-items: center;
+  }
+
+  .placeholder {
+    min-height: 350px;
+    background: #e8e9df;
+    display: grid;
+    place-items: center;
+    font-size: 100px;
+    color: #899477;
+  }
+
+  .tag {
+    display: inline-block;
+    background: #e5e8dd;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+  }
+
+  h1 {
+    font: 42px Georgia, serif;
+    margin: 18px 0 10px;
+  }
+
+  h2 {
+    font-family: Georgia, serif;
+  }
+
+  .hero-info p {
+    color: #777;
+  }
+
+  .hero-info h2 {
+    font-size: 27px;
+    margin-top: 25px;
+  }
+
+  .details {
+    margin-top: 55px;
+  }
+
+  .details > p {
+    line-height: 1.8;
+    color: #666;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin: 30px 0;
+  }
+
+  .features div {
+    background: white;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .features strong {
+    font-size: 22px;
+  }
+
+  .features span {
+    font-size: 13px;
+    color: #777;
+  }
+
+  .contact-btn {
+    display: inline-block;
+    background: #343d30;
+    color: white;
+    padding: 15px 25px;
+    text-decoration: none;
+    margin-top: 10px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 700px) {
+    nav {
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .nav-links {
+      gap: 15px;
+    }
+
+    .hero {
+      grid-template-columns: 1fr;
+    }
+
+    h1 {
+      font-size: 32px;
+    }
+
+    .features {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>

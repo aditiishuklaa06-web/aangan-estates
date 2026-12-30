@@ -1,0 +1,366 @@
+
+---
+const subject = Astro.url.searchParams.get("propertyId");
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width" />
+  <meta name="description" content="Contact Aangan Estates for property enquiries and real estate assistance." />
+  <title>Contact Us | Aangan Estates</title>
+</head>
+
+<body>
+  <header>
+    <a href="/" class="logo">Aangan Estates</a>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/properties">Properties</a>
+      <a href="/about">About</a>
+      <a href="/contact" class="active">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">GET IN TOUCH</p>
+      <h1>Let's find your<br />next place.</h1>
+      <p>
+        Have a question or found a property you love?
+        We'd be happy to hear from you.
+      </p>
+    </section>
+
+    <section class="contact-section">
+      <div class="contact-info">
+        <p class="eyebrow">WE'RE HERE TO HELP</p>
+        <h2>Every good move starts with a conversation.</h2>
+        <p>
+          Share a little about what you're looking for.
+          Our team will be happy to help you explore your options.
+        </p>
+
+        <div class="info-item">
+          <span>Email</span>
+          <p>hello@aanganestates.example</p>
+        </div>
+
+        <div class="info-item">
+          <span>Location</span>
+          <p>Lucknow, Uttar Pradesh, India</p>
+        </div>
+      </div>
+
+      <form id="contact-form" data-property-id={subject ?? ""}>
+        <label for="name">Your name</label>
+        <input
+          type="text"
+          id="name"
+          name="name"
+          placeholder="Enter your name"
+          autocomplete="name"
+          required
+        />
+
+        <label for="email">Email address</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="Enter your email"
+          autocomplete="email"
+          required
+        />
+
+        <label for="phone">Phone number</label>
+        <input
+          type="tel"
+          id="phone"
+          name="phone"
+          placeholder="Include country code (e.g. +91 9876543210)"
+          autocomplete="tel"
+          required
+        />
+
+        <label for="message">How can we help?</label>
+        <textarea
+          id="message"
+          name="message"
+          rows="5"
+          placeholder="Tell us what you're looking for..."
+          required
+        ></textarea>
+
+        <button type="submit">Send Enquiry</button>
+
+        <p id="form-message" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 Aangan Estates. All rights reserved.</p>
+    <p>Find a place that feels like yours.</p>
+  </footer>
+</body>
+</html>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: #f7f6f0;
+    color: #343d30;
+    font-family: Arial, sans-serif;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 8%;
+    border-bottom: 1px solid #e5e4dc;
+  }
+
+  .logo {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    color: #343d30;
+    text-decoration: none;
+  }
+
+  nav {
+    display: flex;
+    gap: 28px;
+  }
+
+  nav a {
+    color: #555b50;
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  nav a.active {
+    border-bottom: 1px solid #343d30;
+    padding-bottom: 5px;
+  }
+
+  .intro {
+    padding: 85px 12% 55px;
+  }
+
+  .eyebrow {
+    color: #899477;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: bold;
+  }
+
+  h1, h2 {
+    font-family: Georgia, serif;
+    font-weight: normal;
+  }
+
+  h1 {
+    font-size: clamp(45px, 6vw, 68px);
+    line-height: 1.1;
+    margin: 20px 0;
+  }
+
+  .intro > p:last-child {
+    color: #686d62;
+    line-height: 1.8;
+    max-width: 500px;
+  }
+
+  .contact-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    padding: 55px 12% 100px;
+    border-top: 1px solid #e5e4dc;
+  }
+
+  h2 {
+    font-size: 36px;
+    line-height: 1.2;
+  }
+
+  .contact-info > p:not(.eyebrow) {
+    color: #686d62;
+    line-height: 1.8;
+  }
+
+  .info-item {
+    margin-top: 35px;
+  }
+
+  .info-item span {
+    color: #899477;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .info-item p {
+    margin-top: 8px;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  label {
+    font-size: 13px;
+    margin-top: 12px;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #dedfd5;
+    background: transparent;
+    font: inherit;
+    color: #343d30;
+    outline: none;
+  }
+
+  input:focus, textarea:focus {
+    border-color: #899477;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  button {
+    margin-top: 15px;
+    padding: 16px;
+    border: none;
+    background: #343d30;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  button:hover {
+    background: #59634f;
+  }
+
+  #form-message {
+    font-size: 13px;
+    color: #59634f;
+    line-height: 1.6;
+  }
+
+  footer {
+    padding: 30px 8%;
+    border-top: 1px solid #e5e4dc;
+    color: #777c71;
+    font-size: 13px;
+  }
+
+  @media (max-width: 700px) {
+    header {
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    nav {
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .intro {
+      padding: 65px 8% 40px;
+    }
+
+    .contact-section {
+      grid-template-columns: 1fr;
+      gap: 40px;
+      padding: 45px 8% 70px;
+    }
+  }
+</style>
+
+<script>
+  import { db } from "../lib/firebase";
+  import {
+    collection,
+    addDoc,
+    serverTimestamp
+  } from "firebase/firestore";
+
+  const form = document.querySelector<HTMLFormElement>("#contact-form");
+  const formMessage = document.querySelector<HTMLParagraphElement>("#form-message");
+  const phoneInput = document.querySelector<HTMLInputElement>("#phone");
+  const submitButton = form?.querySelector<HTMLButtonElement>(
+    'button[type="submit"]'
+  );
+
+  if (form && formMessage && phoneInput && submitButton) {
+    phoneInput.addEventListener("input", () => {
+      const value = phoneInput.value.trim();
+      const digits = value.replace(/\D/g, "");
+
+      if (!/^[+0-9\s()-]+$/.test(value)) {
+        phoneInput.setCustomValidity("Enter a valid phone number.");
+      } else if (digits.length < 7 || digits.length > 15) {
+        phoneInput.setCustomValidity(
+          "Enter a phone number containing 7 to 15 digits."
+        );
+      } else {
+        phoneInput.setCustomValidity("");
+      }
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      const formData = new FormData(form);
+
+      submitButton.disabled = true;
+      submitButton.textContent = "Sending...";
+
+      try {
+        await addDoc(collection(db, "enquiries"), {
+          name: formData.get("name"),
+          email: formData.get("email"),
+          phone: formData.get("phone"),
+          message: formData.get("message"),
+          propertyId:
+            new URL(window.location.href).searchParams.get("propertyId") || null,
+          createdAt: serverTimestamp()
+        });
+
+        formMessage.textContent =
+          "Thank you for reaching out! Your enquiry has been received.";
+
+        form.reset();
+        phoneInput.setCustomValidity("");
+
+      } catch (error) {
+        console.error("Error submitting enquiry:", error);
+
+        formMessage.textContent =
+          "Something went wrong. Please try again.";
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Send Enquiry";
+      }
+    });
+  }
+</script>

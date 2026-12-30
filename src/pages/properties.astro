@@ -1,0 +1,711 @@
+
+---
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Explore available homes and properties with Aangan Estates." />
+    <title>Properties | Aangan Estates</title>
+  </head>
+
+  <body>
+    <header class="navbar">
+      <a href="/" class="logo">Aangan Estates</a>
+      <nav>
+        <a href="/">Home</a>
+        <a href="/properties" class="active">Properties</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="page-heading">
+        <p class="eyebrow">FIND YOUR PLACE</p>
+        <h1>Explore Properties</h1>
+        <p>Discover a place that feels like yours.</p>
+      </section>
+
+      <section class="properties-section">
+        <div class="filter-panel">
+          <div class="filter">
+            <label for="purpose-filter">Purpose</label>
+            <select id="purpose-filter">
+              <option value="all">All</option>
+              <option value="Sale">Buy</option>
+              <option value="Rent">Rent</option>
+            </select>
+          </div>
+
+          <div class="filter">
+            <label for="city-filter">City</label>
+            <select id="city-filter">
+              <option value="all">All Cities</option>
+              <option value="Lucknow">Lucknow</option>
+              <option value="Kanpur">Kanpur</option>
+            </select>
+          </div>
+
+          <div class="filter">
+            <label for="type-filter">Property Type</label>
+            <select id="type-filter">
+              <option value="all">All Types</option>
+              <option value="Apartment">Apartment</option>
+              <option value="Villa">Villa</option>
+              <option value="Independent House">Independent House</option>
+            </select>
+          </div>
+
+          <div class="filter">
+            <label for="bedrooms-filter">Bedrooms</label>
+            <select id="bedrooms-filter">
+              <option value="all">Any</option>
+              <option value="1">1 Bedroom</option>
+              <option value="2">2 Bedrooms</option>
+              <option value="3">3 Bedrooms</option>
+              <option value="4">4 Bedrooms</option>
+            </select>
+          </div>
+
+          <div class="filter">
+            <label for="min-price">Minimum Price (₹)</label>
+            <input id="min-price" type="number" min="0" placeholder="Minimum price" />
+          </div>
+
+          <div class="filter">
+            <label for="max-price">Maximum Price (₹)</label>
+            <input id="max-price" type="number" min="0" placeholder="Maximum price" />
+          </div>
+
+          <div class="filter">
+            <label for="sort-filter">Sort By</label>
+            <select id="sort-filter">
+              <option value="default">Default</option>
+              <option value="low-high">Price: Low to High</option>
+              <option value="high-low">Price: High to Low</option>
+            </select>
+          </div>
+
+          <div class="filter reset-filter">
+            <label>Reset filters</label>
+            <button id="reset-filters" type="button">Clear All</button>
+          </div>
+        </div>
+
+        <div class="results-heading">
+          <h2>Available Properties</h2>
+          <p id="result-count">Loading properties...</p>
+        </div>
+
+        <div id="property-grid" class="property-grid">
+          <p class="message">Loading properties...</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>© 2026 Aangan Estates. All rights reserved.</p>
+    </footer>
+
+    <script>
+      import { db } from "../lib/firebase";
+      import {
+        collection,
+        getDocs,
+        query,
+        where,
+        type DocumentData
+      } from "firebase/firestore";
+
+      interface Property {
+        id: string;
+        title: string;
+        city: string;
+        type: string;
+        purpose: string;
+        price: number;
+        bedrooms: number;
+        bathrooms: number;
+        area: number;
+        description: string;
+        status: string;
+        published: boolean;
+      }
+
+      const grid = document.querySelector<HTMLDivElement>("#property-grid");
+      const resultCount = document.querySelector<HTMLParagraphElement>("#result-count");
+
+      const purposeFilter = document.querySelector<HTMLSelectElement>("#purpose-filter");
+      const cityFilter = document.querySelector<HTMLSelectElement>("#city-filter");
+      const typeFilter = document.querySelector<HTMLSelectElement>("#type-filter");
+      const bedroomsFilter = document.querySelector<HTMLSelectElement>("#bedrooms-filter");
+      const minPriceInput = document.querySelector<HTMLInputElement>("#min-price");
+      const maxPriceInput = document.querySelector<HTMLInputElement>("#max-price");
+      const sortFilter = document.querySelector<HTMLSelectElement>("#sort-filter");
+      const resetButton = document.querySelector<HTMLButtonElement>("#reset-filters");
+
+      let allProperties: Property[] = [];
+
+      function escapeHTML(value: string): string {
+        return value.replace(/[&<>"']/g, (character) => {
+          const entities: Record<string, string> = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+          };
+          return entities[character] ?? character;
+        });
+      }
+
+      function formatPrice(price: number, purpose: string): string {
+        const formatted = new Intl.NumberFormat("en-IN").format(price);
+        return purpose.toLowerCase() === "rent"
+          ? `₹${formatted} / month`
+          : `₹${formatted}`;
+      }
+
+      function updatePricePlaceholders(): void {
+        if (!minPriceInput || !maxPriceInput || !purposeFilter) return;
+
+        if (purposeFilter.value === "Rent") {
+          minPriceInput.placeholder = "e.g. 5000";
+          maxPriceInput.placeholder = "e.g. 50000";
+        } else if (purposeFilter.value === "Sale") {
+          minPriceInput.placeholder = "e.g. 1000000";
+          maxPriceInput.placeholder = "e.g. 50000000";
+        } else {
+          minPriceInput.placeholder = "Minimum price";
+          maxPriceInput.placeholder = "Maximum price";
+        }
+      }
+
+      function renderProperties(properties: Property[]): void {
+        if (!grid || !resultCount) return;
+
+        resultCount.textContent = `${properties.length} properties found`;
+
+        if (properties.length === 0) {
+          grid.innerHTML =
+            '<p class="message">No properties match your selected filters.</p>';
+          return;
+        }
+
+        grid.innerHTML = properties.map((property) => {
+          const title = escapeHTML(property.title);
+          const city = escapeHTML(property.city);
+          const type = escapeHTML(property.type);
+          const purpose = escapeHTML(property.purpose);
+          const description = escapeHTML(property.description);
+
+          return `
+            <article class="property-card">
+              <div class="property-image">
+                <span class="property-tag">${purpose}</span>
+                <span class="house-symbol">⌂</span>
+              </div>
+
+              <div class="property-content">
+                <p class="location">${city}</p>
+                <h3>${title}</h3>
+                <p class="description">${description}</p>
+
+                <div class="property-info">
+                  <span>${property.bedrooms} Beds</span>
+                  <span>${property.bathrooms} Baths</span>
+                  <span>${property.area.toLocaleString("en-IN")} sq.ft.</span>
+                </div>
+
+                <div class="card-bottom">
+                  <div>
+                    <p class="price">${formatPrice(property.price, property.purpose)}</p>
+                    <p class="property-type">${type}</p>
+                  </div>
+
+                  <a href="/property?id=${encodeURIComponent(property.id)}" class="details-link">
+                    View details ↗
+                  </a>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function updateURL(): void {
+        const params = new URLSearchParams();
+
+        const values = {
+          purpose: purposeFilter?.value ?? "all",
+          city: cityFilter?.value ?? "all",
+          type: typeFilter?.value ?? "all",
+          bedrooms: bedroomsFilter?.value ?? "all",
+          minPrice: minPriceInput?.value.trim() ?? "",
+          maxPrice: maxPriceInput?.value.trim() ?? "",
+          sort: sortFilter?.value ?? "default"
+        };
+
+        Object.entries(values).forEach(([key, value]) => {
+          if (value && value !== "all" && value !== "default") {
+            params.set(key, value);
+          }
+        });
+
+        const newURL = params.toString()
+          ? `${window.location.pathname}?${params.toString()}`
+          : window.location.pathname;
+
+        window.history.replaceState({}, "", newURL);
+      }
+
+      function applyFilters(): void {
+        const purpose = purposeFilter?.value ?? "all";
+        const city = cityFilter?.value ?? "all";
+        const type = typeFilter?.value ?? "all";
+        const bedrooms = bedroomsFilter?.value ?? "all";
+        const minPrice = Number(minPriceInput?.value);
+        const maxPrice = Number(maxPriceInput?.value);
+        const sort = sortFilter?.value ?? "default";
+
+        let filteredProperties = allProperties.filter((property) => {
+          const matchesPurpose =
+            purpose === "all" ||
+            property.purpose.toLowerCase() === purpose.toLowerCase();
+
+          const matchesCity =
+            city === "all" || property.city === city;
+
+          const matchesType =
+            type === "all" || property.type === type;
+
+          const matchesBedrooms =
+            bedrooms === "all" ||
+            property.bedrooms === Number(bedrooms);
+
+          const matchesMinPrice =
+            !minPriceInput?.value || property.price >= minPrice;
+
+          const matchesMaxPrice =
+            !maxPriceInput?.value || property.price <= maxPrice;
+
+          return (
+            matchesPurpose &&
+            matchesCity &&
+            matchesType &&
+            matchesBedrooms &&
+            matchesMinPrice &&
+            matchesMaxPrice
+          );
+        });
+
+        if (sort === "low-high") {
+          filteredProperties.sort((a, b) => a.price - b.price);
+        } else if (sort === "high-low") {
+          filteredProperties.sort((a, b) => b.price - a.price);
+        }
+
+        updateURL();
+        renderProperties(filteredProperties);
+      }
+
+      function loadFiltersFromURL(): void {
+        const params = new URLSearchParams(window.location.search);
+
+        if (purposeFilter) purposeFilter.value = params.get("purpose") ?? "all";
+        if (cityFilter) cityFilter.value = params.get("city") ?? "all";
+        if (typeFilter) typeFilter.value = params.get("type") ?? "all";
+        if (bedroomsFilter) bedroomsFilter.value = params.get("bedrooms") ?? "all";
+        if (minPriceInput) minPriceInput.value = params.get("minPrice") ?? "";
+        if (maxPriceInput) maxPriceInput.value = params.get("maxPrice") ?? "";
+        if (sortFilter) sortFilter.value = params.get("sort") ?? "default";
+
+        updatePricePlaceholders();
+      }
+
+      async function loadProperties(): Promise<void> {
+        if (!grid || !resultCount) return;
+
+        try {
+          const propertiesQuery = query(
+            collection(db, "properties"),
+            where("published", "==", true)
+          );
+
+          const snapshot = await getDocs(propertiesQuery);
+
+          allProperties = snapshot.docs.map((document) => {
+            const data = document.data() as DocumentData;
+
+            return {
+              id: document.id,
+              title: String(data.title ?? ""),
+              city: String(data.city ?? ""),
+              type: String(data.type ?? ""),
+              purpose: String(data.purpose ?? ""),
+              price: Number(data.price ?? 0),
+              bedrooms: Number(data.bedrooms ?? data.bedroom ?? 0),
+              bathrooms: Number(data.bathrooms ?? data.bathroom ?? 0),
+              area: Number(data.area ?? data["area "] ?? 0),
+              description: String(data.description ?? ""),
+              status: String(data.status ?? "available"),
+              published: data.published === true
+            };
+          });
+
+          allProperties = allProperties.filter(
+            (property) => property.status.toLowerCase() === "available"
+          );
+
+          applyFilters();
+        } catch (error) {
+          console.error("Error loading properties:", error);
+          grid.innerHTML =
+            '<p class="message">Something went wrong while loading properties. Please try again.</p>';
+          resultCount.textContent = "Unable to load properties";
+        }
+      }
+
+      purposeFilter?.addEventListener("change", () => {
+        updatePricePlaceholders();
+        applyFilters();
+      });
+
+      cityFilter?.addEventListener("change", applyFilters);
+      typeFilter?.addEventListener("change", applyFilters);
+      bedroomsFilter?.addEventListener("change", applyFilters);
+      sortFilter?.addEventListener("change", applyFilters);
+
+      minPriceInput?.addEventListener("input", applyFilters);
+      maxPriceInput?.addEventListener("input", applyFilters);
+
+      resetButton?.addEventListener("click", () => {
+        if (purposeFilter) purposeFilter.value = "all";
+        if (cityFilter) cityFilter.value = "all";
+        if (typeFilter) typeFilter.value = "all";
+        if (bedroomsFilter) bedroomsFilter.value = "all";
+        if (minPriceInput) minPriceInput.value = "";
+        if (maxPriceInput) maxPriceInput.value = "";
+        if (sortFilter) sortFilter.value = "default";
+
+        updatePricePlaceholders();
+        applyFilters();
+      });
+
+      loadFiltersFromURL();
+      loadProperties();
+    </script>
+
+    <style is:global>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: #f7f6f0;
+        color: #343d30;
+        font-family: Arial, sans-serif;
+      }
+
+      .navbar {
+        min-height: 78px;
+        padding: 20px 8%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #e5e4dc;
+      }
+
+      .logo {
+        color: #343d30;
+        font-family: Georgia, serif;
+        font-size: 25px;
+        text-decoration: none;
+      }
+
+      nav {
+        display: flex;
+        gap: 28px;
+      }
+
+      nav a {
+        color: #555b50;
+        font-size: 14px;
+        text-decoration: none;
+      }
+
+      nav a:hover,
+      nav a.active {
+        color: #899477;
+      }
+
+      .page-heading {
+        padding: 75px 20px 55px;
+        text-align: center;
+      }
+
+      .eyebrow {
+        margin-bottom: 15px;
+        color: #899477;
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 3px;
+      }
+
+      .page-heading h1 {
+        margin-bottom: 15px;
+        font-family: Georgia, serif;
+        font-size: clamp(36px, 5vw, 52px);
+        font-weight: normal;
+      }
+
+      .page-heading > p:last-child {
+        color: #77796f;
+      }
+
+      .properties-section {
+        width: 84%;
+        max-width: 1250px;
+        margin: 0 auto 90px;
+      }
+
+      .filter-panel {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        padding: 25px;
+        background: white;
+        border: 1px solid #e9e8df;
+        border-radius: 8px;
+      }
+
+      .filter label {
+        display: block;
+        margin-bottom: 10px;
+        font-size: 13px;
+        font-weight: bold;
+      }
+
+      .filter select,
+      .filter input {
+        width: 100%;
+        min-width: 0;
+        padding: 12px;
+        background: #fafaf7;
+        border: 1px solid #deded5;
+        border-radius: 4px;
+        color: #343d30;
+        font: inherit;
+        font-size: 13px;
+      }
+
+      .filter button {
+        width: 100%;
+        padding: 12px;
+        background: #343d30;
+        border: 1px solid #343d30;
+        border-radius: 4px;
+        color: white;
+        cursor: pointer;
+      }
+
+      .filter button:hover {
+        background: #899477;
+        border-color: #899477;
+      }
+
+      .results-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin: 45px 0 22px;
+      }
+
+      .results-heading h2 {
+        font-family: Georgia, serif;
+        font-size: 27px;
+        font-weight: normal;
+      }
+
+      .results-heading p {
+        color: #77796f;
+        font-size: 14px;
+      }
+
+      .property-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 25px;
+      }
+
+      .property-card {
+        overflow: hidden;
+        background: white;
+        border: 1px solid #e9e8df;
+        border-radius: 7px;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .property-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 28px rgba(52, 61, 48, 0.10);
+      }
+
+      .property-image {
+        height: 190px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #e5e7dc;
+      }
+
+      .property-tag {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        padding: 7px 12px;
+        background: #343d30;
+        color: white;
+        border-radius: 3px;
+        font-size: 11px;
+      }
+
+      .house-symbol {
+        color: #899477;
+        font-family: Georgia, serif;
+        font-size: 85px;
+      }
+
+      .property-content {
+        padding: 22px;
+      }
+
+      .location {
+        margin-bottom: 9px;
+        color: #899477;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .property-content h3 {
+        margin-bottom: 12px;
+        font-family: Georgia, serif;
+        font-size: 22px;
+        font-weight: normal;
+      }
+
+      .description {
+        min-height: 45px;
+        color: #77796f;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .property-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 20px 0;
+        padding: 14px 0;
+        border-top: 1px solid #eeeeea;
+        border-bottom: 1px solid #eeeeea;
+        color: #666b60;
+        font-size: 12px;
+      }
+
+      .card-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .price {
+        margin-bottom: 5px;
+        font-size: 16px;
+        font-weight: bold;
+      }
+
+      .property-type {
+        color: #898b81;
+        font-size: 12px;
+      }
+
+      .details-link {
+        padding: 10px 13px;
+        background: #343d30;
+        color: white;
+        border-radius: 3px;
+        font-size: 12px;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .details-link:hover {
+        background: #899477;
+      }
+
+      .message {
+        grid-column: 1 / -1;
+        padding: 35px;
+        color: #77796f;
+        text-align: center;
+      }
+
+      footer {
+        padding: 25px;
+        background: #343d30;
+        color: white;
+        font-size: 13px;
+        text-align: center;
+      }
+
+      @media (max-width: 900px) {
+        .property-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .filter-panel {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (max-width: 600px) {
+        .navbar {
+          flex-direction: column;
+          gap: 18px;
+        }
+
+        nav {
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 16px;
+        }
+
+        .properties-section {
+          width: 90%;
+        }
+
+        .property-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .filter-panel {
+          grid-template-columns: 1fr;
+        }
+
+        .results-heading {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+    </style>
+  </body>
+</html>

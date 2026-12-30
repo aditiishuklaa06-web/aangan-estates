@@ -1,0 +1,227 @@
+
+---
+const values = [
+  {
+    title: "Trust First",
+    description:
+      "We believe finding a home should begin with honesty and transparency."
+  },
+  {
+    title: "People Over Properties",
+    description:
+      "Every home search is personal. We focus on understanding what matters to you."
+  },
+  {
+    title: "A Better Experience",
+    description:
+      "We aim to make exploring homes simple, clear and comfortable."
+  }
+];
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width" />
+  <meta name="description" content="Learn about Aangan Estates and our approach to finding homes." />
+  <title>About Us | Aangan Estates</title>
+</head>
+
+<body>
+  <header>
+    <a href="/" class="logo">Aangan Estates</a>
+
+    <nav>
+      <a href="/">Home</a>
+      <a href="/properties">Properties</a>
+      <a href="/about" class="active">About</a>
+      <a href="/contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">A LITTLE ABOUT US</p>
+      <h1>More than a place.<br />A feeling of belonging.</h1>
+      <p>
+        At Aangan Estates, we believe a home is more than walls and rooms.
+        It is where everyday moments become meaningful.
+      </p>
+    </section>
+
+    <section class="story">
+      <p class="eyebrow">OUR STORY</p>
+      <h2>Helping you find your place in the world.</h2>
+      <p>
+        Aangan Estates is a real estate concept built around making the
+        home-search experience thoughtful, simple and welcoming.
+        Whether you are looking to buy or rent, we want you to explore
+        your options with clarity and confidence.
+      </p>
+    </section>
+
+    <section class="values">
+      <p class="eyebrow">WHAT MATTERS TO US</p>
+      <h2>Our values</h2>
+
+      <div class="value-grid">
+        {values.map((value) => (
+          <article>
+            <h3>{value.title}</h3>
+            <p>{value.description}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 Aangan Estates. All rights reserved.</p>
+    <p>Find a place that feels like yours.</p>
+  </footer>
+</body>
+</html>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: #f7f6f0;
+    color: #343d30;
+    font-family: Arial, sans-serif;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 8%;
+    border-bottom: 1px solid #e5e4dc;
+  }
+
+  .logo {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    color: #343d30;
+    text-decoration: none;
+  }
+
+  nav {
+    display: flex;
+    gap: 28px;
+  }
+
+  nav a {
+    color: #555b50;
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  nav a.active {
+    border-bottom: 1px solid #343d30;
+    padding-bottom: 5px;
+  }
+
+  .hero {
+    padding: 110px 12%;
+    max-width: 1000px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #899477;
+    font-weight: bold;
+  }
+
+  h1, h2, h3 {
+    font-family: Georgia, serif;
+    font-weight: normal;
+  }
+
+  h1 {
+    font-size: clamp(42px, 6vw, 68px);
+    line-height: 1.12;
+    margin: 25px 0;
+  }
+
+  .hero > p:last-child {
+    max-width: 540px;
+    line-height: 1.8;
+    color: #686d62;
+  }
+
+  .story, .values {
+    padding: 75px 12%;
+    border-top: 1px solid #e5e4dc;
+  }
+
+  h2 {
+    font-size: 38px;
+    max-width: 600px;
+  }
+
+  .story > p:last-child {
+    max-width: 650px;
+    line-height: 1.9;
+    color: #686d62;
+  }
+
+  .value-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+    margin-top: 40px;
+  }
+
+  .value-grid article {
+    padding: 28px;
+    border: 1px solid #dedfd5;
+  }
+
+  .value-grid h3 {
+    font-size: 23px;
+  }
+
+  .value-grid article p {
+    color: #686d62;
+    line-height: 1.7;
+    font-size: 14px;
+  }
+
+  footer {
+    padding: 30px 8%;
+    border-top: 1px solid #e5e4dc;
+    color: #777c71;
+    font-size: 13px;
+  }
+
+  @media (max-width: 650px) {
+    header {
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    nav {
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .hero {
+      padding: 75px 8%;
+    }
+
+    .story, .values {
+      padding: 55px 8%;
+    }
+
+    .value-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

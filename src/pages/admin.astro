@@ -1,0 +1,226 @@
+
+---
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Admin Login | Aangan Estates</title>
+</head>
+
+<body>
+  <main class="login-page">
+    <a href="/" class="logo">Aangan Estates</a>
+
+    <section class="login-card">
+      <p class="eyebrow">ADMINISTRATION</p>
+      <h1>Welcome back.</h1>
+      <p class="subtitle">Sign in to manage your property listings.</p>
+
+      <form id="login-form">
+        <label for="email">Email address</label>
+        <input
+          type="email"
+          id="email"
+          placeholder="Enter admin email"
+          required
+        />
+
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          placeholder="Enter password"
+          required
+        />
+
+        <button type="submit" id="login-button">Sign In</button>
+        <p id="login-message" aria-live="polite"></p>
+      </form>
+
+      <a href="/" class="back-link">← Back to website</a>
+    </section>
+
+    <footer>© 2026 Aangan Estates</footer>
+  </main>
+</body>
+</html>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: #f7f6f0;
+    color: #343d30;
+    font-family: Arial, sans-serif;
+  }
+
+  .login-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+  }
+
+  .logo {
+    font-family: Georgia, serif;
+    font-size: 27px;
+    color: #343d30;
+    text-decoration: none;
+    margin-bottom: 35px;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 430px;
+    padding: 45px;
+    border: 1px solid #e5e4dc;
+    background: #fbfaf6;
+  }
+
+  .eyebrow {
+    color: #899477;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: bold;
+  }
+
+  h1 {
+    font-family: Georgia, serif;
+    font-size: 38px;
+    font-weight: normal;
+    margin: 18px 0 10px;
+  }
+
+  .subtitle {
+    color: #777c71;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 30px;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  label {
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  input {
+    padding: 14px;
+    border: 1px solid #dedfd5;
+    background: transparent;
+    font: inherit;
+    outline: none;
+  }
+
+  input:focus {
+    border-color: #899477;
+  }
+
+  button {
+    margin-top: 20px;
+    padding: 15px;
+    background: #343d30;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  #login-message {
+    font-size: 13px;
+    color: #a34d3f;
+    line-height: 1.5;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-top: 25px;
+    color: #777c71;
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  footer {
+    margin-top: 45px;
+    color: #999c92;
+    font-size: 12px;
+  }
+
+  @media (max-width: 500px) {
+    .login-card {
+      padding: 30px 22px;
+    }
+  }
+</style>
+
+<script>
+  import { auth, db } from "../lib/firebase";
+  import { signInWithEmailAndPassword } from "firebase/auth";
+  import { doc, getDoc } from "firebase/firestore";
+
+  const loginForm = document.querySelector<HTMLFormElement>("#login-form");
+  const loginMessage = document.querySelector<HTMLParagraphElement>("#login-message");
+  const loginButton = document.querySelector<HTMLButtonElement>("#login-button");
+
+  loginForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!loginMessage || !loginButton) return;
+
+    const email = (
+      document.querySelector<HTMLInputElement>("#email")?.value || ""
+    ).trim();
+
+    const password =
+      document.querySelector<HTMLInputElement>("#password")?.value || "";
+
+    loginMessage.style.color = "#a34d3f";
+    loginMessage.textContent = "Checking login...";
+    loginButton.disabled = true;
+
+    try {
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+      const adminRef = doc(db, "admins", credential.user.uid);
+      const adminSnapshot = await getDoc(adminRef);
+
+      if (!adminSnapshot.exists()) {
+        await auth.signOut();
+        throw new Error("This account does not have admin access.");
+      }
+
+      window.location.href = "/admin-dashboard";
+    } catch (error: any) {
+      loginMessage.textContent =
+        error.code === "auth/invalid-credential"
+          ? "Incorrect email or password."
+          : error.code === "auth/too-many-requests"
+            ? "Too many attempts. Please try again later."
+            : error.message || "Login failed. Please try again.";
+
+      loginButton.disabled = false;
+    }
+  });
+</script>

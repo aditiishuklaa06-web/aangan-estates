@@ -1,43 +1,40 @@
-# Astro Starter Kit: Minimal
+# Aangan Estates
 
-```sh
-npm create astro@latest -- --template minimal
-```
+A real estate website built using Astro, TypeScript and Firebase.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Live Website
+https://aangan-estates.aditi-aangan-estates.workers.dev
 
-## 🚀 Project Structure
+## Features
 
-Inside of your Astro project, you'll see the following folders and files:
+### User
+- Browse and filter property listings.
+- Sort properties.
+- View property details.
+- Submit property enquiries.
+- Responsive About and Contact pages.
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+### Admin
+- Firebase Authentication login.
+- Dashboard statistics.
+- Add, edit and delete properties.
+- Publish and unpublish listings.
+- View customer enquiries.
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Tech Stack
+- Astro
+- TypeScript
+- HTML, CSS and JavaScript
+- Firebase Authentication
+- Cloud Firestore
+- Cloudflare Workers
+- Git and GitHub
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Setup
 
-Any static assets, like images, can be placed in the `public/` directory.
+Requirements: Node.js 22.23.4 or later and npm.
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+```bash
+git clone https://github.com/aditiishuklaa06-web/aangan-estates.git
+cd aangan-estates
+npm install

@@ -1,392 +1,790 @@
-<script>
-  import { auth, db } from "../lib/firebase";
-  import { onAuthStateChanged, signOut } from "firebase/auth";
-  import {
-    collection,
-    doc,
-    getDoc,
-    getDocs,
-    addDoc,
-    updateDoc,
-    deleteDoc,
-    serverTimestamp
-  } from "firebase/firestore";
+---
+---
 
-  const get = <T extends HTMLElement = HTMLInputElement>(id: string) =>
-    document.getElementById(id) as T;
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard | Aangan Estates</title>
+    <meta
+      name="description"
+      content="Manage Aangan Estates properties and customer enquiries."
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
 
-  const statusMessage = get("status-message");
-  const dashboardContent = get("dashboard-content");
-  const propertyForm = get<HTMLFormElement>("property-form");
-  const propertiesList = get("properties-list");
-  const enquiriesList = get("enquiries-list");
-  const formMessage = get("form-message");
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f5f5f2;
+        color: #252525;
+      }
 
-  let properties: any[] = [];
-  let enquiries: any[] = [];
+      header {
+        background: #24382f;
+        color: white;
+        padding: 20px 6%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
 
-  function showText(element: HTMLElement, value: unknown) {
-    element.textContent = String(value ?? "");
-  }
+      header h1 {
+        font-size: 23px;
+        margin: 0;
+      }
 
-  function makeButton(
-    label: string,
-    action: () => void,
-    className = ""
-  ) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
+      main {
+        width: min(1100px, 92%);
+        margin: 35px auto;
+      }
 
-    if (className) button.className = className;
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin-bottom: 30px;
+      }
 
-    button.addEventListener("click", action);
-    return button;
-  }
+      .stat-card,
+      .section {
+        background: white;
+        padding: 22px;
+        border-radius: 10px;
+        box-shadow: 0 3px 15px #0000000a;
+      }
 
-  function resetForm() {
-    propertyForm.reset();
-    get("property-id").value = "";
-    get("published").checked = true;
-    get("form-heading").textContent = "Add New Property";
-    get("save-button").textContent = "Add Property";
-    showText(formMessage, "");
-  }
+      .stat-card p {
+        color: #777;
+        margin-bottom: 8px;
+      }
 
-  async function loadProperties() {
-    const snapshot = await getDocs(collection(db, "properties"));
+      .stat-card h2 {
+        margin: 0;
+        font-size: 28px;
+      }
 
-    properties = snapshot.docs.map((item) => ({
-      id: item.id,
-      ...item.data()
-    }));
+      .section {
+        margin-bottom: 25px;
+      }
 
-    showText(get("total-properties"), properties.length);
+      .section h2 {
+        margin-top: 0;
+        font-size: 21px;
+      }
 
-    showText(
-      get("published-properties"),
-      properties.filter((item) => item.published === true).length
-    );
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+      }
 
-    propertiesList.replaceChildren();
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
 
-    if (!properties.length) {
-      showText(propertiesList, "No properties found.");
-      return;
-    }
+      .field.full {
+        grid-column: 1 / -1;
+      }
 
-    properties.forEach((property) => {
-      const item = document.createElement("div");
-      item.className = "property-item";
+      label {
+        font-size: 14px;
+        font-weight: 600;
+      }
 
-      const top = document.createElement("div");
-      top.className = "item-top";
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 11px;
+        border: 1px solid #d7d7d2;
+        border-radius: 6px;
+        font: inherit;
+        background: white;
+      }
 
-      const details = document.createElement("div");
+      textarea {
+        min-height: 100px;
+        resize: vertical;
+      }
 
-      const heading = document.createElement("h3");
-      showText(heading, property.title || "Untitled property");
+      .checkbox-row {
+        display: flex;
+        gap: 22px;
+        flex-wrap: wrap;
+        margin: 18px 0;
+      }
 
-      const info = document.createElement("div");
-      info.className = "item-details";
+      .checkbox-row label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
 
-      showText(
-        info,
-        `${property.city || ""} • ${property.type || ""} • ${property.purpose || ""} • ₹${Number(property.price || 0).toLocaleString("en-IN")}`
-      );
+      .checkbox-row input {
+        width: auto;
+      }
 
-      const state = document.createElement("p");
-      state.className = "status";
+      button {
+        border: 0;
+        border-radius: 6px;
+        padding: 11px 17px;
+        background: #294638;
+        color: white;
+        cursor: pointer;
+        font-size: 14px;
+      }
 
-      showText(
-        state,
-        property.published ? "Published" : "Unpublished"
-      );
+      button:hover {
+        opacity: 0.88;
+      }
 
-      details.append(heading, info, state);
-      top.append(details);
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
 
-      const actions = document.createElement("div");
-      actions.className = "item-actions";
+      .secondary-button {
+        background: #777;
+      }
 
-      actions.append(
-        makeButton("Edit", () => editProperty(property.id)),
-        makeButton(
-          property.published ? "Unpublish" : "Publish",
-          () => togglePublished(property.id)
-        ),
-        makeButton(
-          "Delete",
-          () => removeProperty(property.id),
-          "delete-button"
-        )
-      );
+      .delete-button {
+        background: #b33c35;
+      }
 
-      item.append(top, actions);
-      propertiesList.append(item);
-    });
-  }
+      .item-list {
+        display: grid;
+        gap: 13px;
+      }
 
-  function editProperty(id: string) {
-    const property = properties.find((item) => item.id === id);
+      .property-item,
+      .enquiry-item {
+        border: 1px solid #e5e5e0;
+        border-radius: 8px;
+        padding: 17px;
+        background: #fff;
+      }
 
-    if (!property) return;
+      .item-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
 
-    get("property-id").value = id;
-    get("title").value = property.title || "";
-    get("purpose").value = property.purpose || "Sale";
-    get("type").value = property.type || "Apartment";
-    get("city").value = property.city || "";
-    get("area").value = property.area || "";
-    get("price").value = String(property.price ?? "");
-    get("bedrooms").value = String(property.bedrooms ?? 0);
-    get("bathrooms").value = String(property.bathrooms ?? 0);
-    get("size").value = String(property.sizeSqft ?? property.size ?? "");
-    get("description").value = property.description || "";
+      .item-top h3,
+      .enquiry-item h3 {
+        margin: 0 0 8px;
+      }
 
-    get("images").value = Array.isArray(property.images)
-      ? property.images.join(", ")
-      : "";
+      .item-details,
+      .status {
+        color: #666;
+        font-size: 14px;
+      }
 
-    get("amenities").value = Array.isArray(property.amenities)
-      ? property.amenities.join(", ")
-      : "";
+      .item-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 15px;
+      }
 
-    get("featured").checked = property.featured === true;
-    get("published").checked = property.published === true;
+      .status {
+        margin-bottom: 0;
+      }
 
-    get("form-heading").textContent = "Edit Property";
-    get("save-button").textContent = "Save Changes";
+      #status-message,
+      #form-message {
+        margin: 12px 0;
+        color: #294638;
+        font-size: 14px;
+      }
 
-    propertyForm.scrollIntoView({
-      behavior: "smooth"
-    });
-  }
+      .empty-message {
+        color: #777;
+      }
 
-  async function togglePublished(id: string) {
-    const property = properties.find((item) => item.id === id);
+      @media (max-width: 650px) {
+        .stats {
+          grid-template-columns: 1fr;
+        }
 
-    if (!property) return;
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
 
-    try {
-      await updateDoc(doc(db, "properties", id), {
-        published: !property.published
+        .field.full {
+          grid-column: auto;
+        }
+
+        main {
+          margin: 20px auto;
+        }
+
+        header {
+          padding: 18px 4%;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>Aangan Estates | Admin</h1>
+      <button id="logout-button" type="button">
+        Logout
+      </button>
+    </header>
+
+    <main>
+      <p id="status-message">Checking admin access...</p>
+
+      <div id="dashboard-content" hidden>
+        <div class="stats">
+          <div class="stat-card">
+            <p>Total Properties</p>
+            <h2 id="total-properties">0</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Published Properties</p>
+            <h2 id="published-properties">0</h2>
+          </div>
+
+          <div class="stat-card">
+            <p>Total Enquiries</p>
+            <h2 id="total-enquiries">0</h2>
+          </div>
+        </div>
+
+        <section class="section" id="property-form-section">
+          <h2 id="form-heading">Add New Property</h2>
+
+          <form id="property-form">
+            <input type="hidden" id="property-id" />
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="title">Property Title</label>
+                <input id="title" required />
+              </div>
+
+              <div class="field">
+                <label for="purpose">Purpose</label>
+                <select id="purpose" required>
+                  <option value="Sale">Sale</option>
+                  <option value="Rent">Rent</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="type">Property Type</label>
+                <select id="type" required>
+                  <option value="Apartment">Apartment</option>
+                  <option value="Villa">Villa</option>
+                  <option value="House">House</option>
+                  <option value="Plot">Plot</option>
+                  <option value="Commercial">Commercial</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="city">City</label>
+                <input id="city" required />
+              </div>
+
+              <div class="field">
+                <label for="area">Area / Locality</label>
+                <input id="area" required />
+              </div>
+
+              <div class="field">
+                <label for="price">Price (₹)</label>
+                <input id="price" type="number" min="1" required />
+              </div>
+
+              <div class="field">
+                <label for="bedrooms">Bedrooms</label>
+                <input id="bedrooms" type="number" min="0" value="0" />
+              </div>
+
+              <div class="field">
+                <label for="bathrooms">Bathrooms</label>
+                <input id="bathrooms" type="number" min="0" value="0" />
+              </div>
+
+              <div class="field">
+                <label for="size">Size (sq. ft.)</label>
+                <input id="size" type="number" min="0" />
+              </div>
+
+              <div class="field full">
+                <label for="description">Description</label>
+                <textarea id="description" required></textarea>
+              </div>
+
+              <div class="field full">
+                <label for="images">Image URLs (comma separated)</label>
+                <textarea
+                  id="images"
+                  placeholder="Image URL 1, Image URL 2"
+                ></textarea>
+              </div>
+
+              <div class="field full">
+                <label for="amenities">Amenities (comma separated)</label>
+                <input id="amenities" placeholder="Parking, Garden, Security" />
+              </div>
+            </div>
+
+            <div class="checkbox-row">
+              <label>
+                <input type="checkbox" id="featured" />
+                Featured Property
+              </label>
+
+              <label>
+                <input type="checkbox" id="published" checked />
+                Published
+              </label>
+            </div>
+
+            <button type="submit" id="save-button">
+              Add Property
+            </button>
+
+            <button type="button" id="reset-button" class="secondary-button">
+              Reset Form
+            </button>
+
+            <p id="form-message"></p>
+          </form>
+        </section>
+
+        <section class="section">
+          <div class="item-top">
+            <h2>Manage Properties</h2>
+            <button type="button" id="refresh-button">
+              Refresh
+            </button>
+          </div>
+
+          <div id="properties-list" class="item-list">
+            <p class="empty-message">Loading properties...</p>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="item-top">
+            <h2>Customer Enquiries</h2>
+            <button type="button" id="refresh-enquiries">
+              Refresh
+            </button>
+          </div>
+
+          <div id="enquiries-list" class="item-list">
+            <p class="empty-message">Loading enquiries...</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      import { auth, db } from "../lib/firebase";
+      import { onAuthStateChanged, signOut } from "firebase/auth";
+      import {
+        collection,
+        doc,
+        getDoc,
+        getDocs,
+        addDoc,
+        updateDoc,
+        deleteDoc,
+        serverTimestamp,
+      } from "firebase/firestore";
+
+      const get = (id: string) => document.getElementById(id);
+
+      const statusMessage = get("status-message");
+      const dashboardContent = get("dashboard-content") as HTMLElement;
+      const propertyForm = get("property-form") as HTMLFormElement;
+      const propertiesList = get("properties-list");
+      const enquiriesList = get("enquiries-list");
+      const formMessage = get("form-message");
+
+      let properties: any[] = [];
+      let enquiries: any[] = [];
+
+      function showText(element: HTMLElement | null, value: unknown) {
+        if (element) element.textContent = String(value ?? "");
+      }
+
+      function readValue(id: string) {
+        return (
+          (
+            get(id) as
+              HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null
+          )?.value ?? ""
+        );
+      }
+
+      function readChecked(id: string) {
+        return (get(id) as HTMLInputElement | null)?.checked ?? false;
+      }
+
+      function makeButton(label: string, action: () => void, className = "") {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+
+        if (className) button.className = className;
+
+        button.addEventListener("click", action);
+        return button;
+      }
+
+      function resetForm() {
+        propertyForm.reset();
+
+        (get("property-id") as HTMLInputElement).value = "";
+        (get("published") as HTMLInputElement).checked = true;
+
+        showText(get("form-heading"), "Add New Property");
+        showText(get("save-button"), "Add Property");
+        showText(formMessage, "");
+      }
+
+      async function loadProperties() {
+        if (!propertiesList) return;
+        const snapshot = await getDocs(collection(db, "properties"));
+
+        properties = snapshot.docs.map((item) => ({
+          id: item.id,
+          ...item.data(),
+        }));
+
+        showText(get("total-properties"), properties.length);
+
+        showText(
+          get("published-properties"),
+          properties.filter((item) => item.published === true).length,
+        );
+
+        propertiesList.replaceChildren();
+
+        if (!properties.length) {
+          showText(propertiesList, "No properties found.");
+          return;
+        }
+
+        properties.forEach((property) => {
+          const item = document.createElement("div");
+          item.className = "property-item";
+
+          const top = document.createElement("div");
+          top.className = "item-top";
+
+          const details = document.createElement("div");
+
+          const heading = document.createElement("h3");
+          showText(heading, property.title || "Untitled property");
+
+          const info = document.createElement("p");
+          info.className = "item-details";
+
+          showText(
+            info,
+            `${property.city || ""} • ${property.type || ""} • ${property.purpose || ""} • ₹${Number(property.price || 0).toLocaleString("en-IN")}`,
+          );
+
+          const state = document.createElement("p");
+          state.className = "status";
+
+          showText(state, property.published ? "Published" : "Unpublished");
+
+          details.append(heading, info, state);
+          top.append(details);
+
+          const actions = document.createElement("div");
+          actions.className = "item-actions";
+
+          actions.append(
+            makeButton("Edit", () => editProperty(property.id)),
+            makeButton(property.published ? "Unpublish" : "Publish", () =>
+              togglePublished(property.id),
+            ),
+            makeButton(
+              "Delete",
+              () => removeProperty(property.id),
+              "delete-button",
+            ),
+          );
+
+          item.append(top, actions);
+          propertiesList.append(item);
+        });
+      }
+
+      function editProperty(id: string) {
+        const property = properties.find((item) => item.id === id);
+        if (!property) return;
+
+        const setValue = (field: string, value: string) => {
+          const element = get(field) as
+            HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+
+          if (element) element.value = value;
+        };
+
+        setValue("property-id", id);
+        setValue("title", property.title || "");
+        setValue("purpose", property.purpose || "Sale");
+        setValue("type", property.type || "Apartment");
+        setValue("city", property.city || "");
+        setValue("area", property.area || "");
+        setValue("price", String(property.price ?? ""));
+        setValue("bedrooms", String(property.bedrooms ?? 0));
+        setValue("bathrooms", String(property.bathrooms ?? 0));
+        setValue("size", String(property.sizeSqft ?? property.size ?? ""));
+        setValue("description", property.description || "");
+
+        setValue(
+          "images",
+          Array.isArray(property.images) ? property.images.join(", ") : "",
+        );
+
+        setValue(
+          "amenities",
+          Array.isArray(property.amenities)
+            ? property.amenities.join(", ")
+            : "",
+        );
+
+        (get("featured") as HTMLInputElement).checked =
+          property.featured === true;
+
+        (get("published") as HTMLInputElement).checked =
+          property.published === true;
+
+        showText(get("form-heading"), "Edit Property");
+        showText(get("save-button"), "Save Changes");
+
+        propertyForm.scrollIntoView({ behavior: "smooth" });
+      }
+
+      async function togglePublished(id: string) {
+        const property = properties.find((item) => item.id === id);
+        if (!property) return;
+
+        try {
+          await updateDoc(doc(db, "properties", id), {
+            published: !property.published,
+          });
+
+          await loadProperties();
+        } catch (error) {
+          console.error(error);
+          alert("Could not update property status.");
+        }
+      }
+
+      async function removeProperty(id: string) {
+        if (!confirm("Are you sure you want to delete this property?")) {
+          return;
+        }
+
+        try {
+          await deleteDoc(doc(db, "properties", id));
+          await loadProperties();
+        } catch (error) {
+          console.error(error);
+          alert("Could not delete property.");
+        }
+      }
+
+      propertyForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const id = readValue("property-id");
+
+        const propertyData = {
+          title: readValue("title").trim(),
+          purpose: readValue("purpose"),
+          type: readValue("type"),
+          city: readValue("city").trim(),
+          area: readValue("area").trim(),
+          price: Number(readValue("price")),
+          bedrooms: Number(readValue("bedrooms") || 0),
+          bathrooms: Number(readValue("bathrooms") || 0),
+          sizeSqft: Number(readValue("size") || 0),
+          description: readValue("description").trim(),
+
+          images: readValue("images")
+            .split(",")
+            .map((value) => value.trim())
+            .filter(Boolean),
+
+          amenities: readValue("amenities")
+            .split(",")
+            .map((value) => value.trim())
+            .filter(Boolean),
+
+          featured: readChecked("featured"),
+          published: readChecked("published"),
+        };
+
+        if (
+          !propertyData.title ||
+          !propertyData.city ||
+          !propertyData.area ||
+          !propertyData.description ||
+          !Number.isFinite(propertyData.price) ||
+          propertyData.price <= 0
+        ) {
+          showText(formMessage, "Please enter valid property details.");
+          return;
+        }
+
+        const saveButton = get("save-button") as HTMLButtonElement;
+        saveButton.disabled = true;
+
+        showText(formMessage, "Saving property...");
+
+        try {
+          if (id) {
+            await updateDoc(doc(db, "properties", id), propertyData);
+            showText(formMessage, "Property updated successfully.");
+          } else {
+            await addDoc(collection(db, "properties"), {
+              ...propertyData,
+              createdAt: serverTimestamp(),
+            });
+
+            showText(formMessage, "Property added successfully.");
+          }
+
+          resetForm();
+          await loadProperties();
+        } catch (error) {
+          console.error(error);
+          showText(formMessage, "Could not save property. Please try again.");
+        } finally {
+          saveButton.disabled = false;
+        }
       });
 
-      await loadProperties();
-    } catch (error) {
-      alert("Could not update property status.");
-      console.error(error);
-    }
-  }
+      async function loadEnquiries() {
+        if (!enquiriesList) return;
+        const snapshot = await getDocs(collection(db, "enquiries"));
 
-  async function removeProperty(id: string) {
-    if (!confirm("Are you sure you want to delete this property?")) {
-      return;
-    }
+        enquiries = snapshot.docs.map((item) => ({
+          id: item.id,
+          ...item.data(),
+        }));
 
-    try {
-      await deleteDoc(doc(db, "properties", id));
-      await loadProperties();
-    } catch (error) {
-      alert("Could not delete property.");
-      console.error(error);
-    }
-  }
+        showText(get("total-enquiries"), enquiries.length);
 
-  propertyForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+        enquiriesList.replaceChildren();
 
-    const id = get("property-id").value;
+        if (!enquiries.length) {
+          showText(enquiriesList, "No enquiries received yet.");
+          return;
+        }
 
-    const propertyData = {
-      title: get("title").value.trim(),
-      purpose: get("purpose").value,
-      type: get("type").value,
-      city: get("city").value.trim(),
-      area: get("area").value.trim(),
-      price: Number(get("price").value),
-      bedrooms: Number(get("bedrooms").value || 0),
-      bathrooms: Number(get("bathrooms").value || 0),
-      sizeSqft: Number(get("size").value || 0),
-      description: get("description").value.trim(),
+        enquiries.forEach((enquiry) => {
+          const item = document.createElement("div");
+          item.className = "enquiry-item";
 
-      images: get("images").value
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean),
+          const heading = document.createElement("h3");
+          showText(heading, enquiry.name || "Customer enquiry");
 
-      amenities: get("amenities").value
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean),
+          const info = document.createElement("p");
+          showText(
+            info,
+            `Email: ${enquiry.email || "—"} | Phone: ${enquiry.phone || "—"}`,
+          );
 
-      featured: get("featured").checked,
-      published: get("published").checked
-    };
+          const message = document.createElement("p");
+          showText(message, `Message: ${enquiry.message || "—"}`);
 
-    if (
-      !propertyData.title ||
-      !propertyData.city ||
-      !propertyData.area ||
-      !propertyData.description ||
-      !Number.isFinite(propertyData.price) ||
-      propertyData.price <= 0
-    ) {
-      showText(formMessage, "Please enter valid property details.");
-      return;
-    }
+          const propertyId = document.createElement("p");
+          showText(
+            propertyId,
+            `Property ID: ${enquiry.propertyId || "General enquiry"}`,
+          );
 
-    const saveButton = get("save-button");
-    saveButton.disabled = true;
+          const deleteButton = makeButton(
+            "Delete Enquiry",
+            async () => {
+              if (!confirm("Delete this enquiry?")) return;
 
-    showText(formMessage, "Saving property...");
+              try {
+                await deleteDoc(doc(db, "enquiries", enquiry.id));
+                await loadEnquiries();
+              } catch (error) {
+                console.error(error);
+                alert("Could not delete enquiry.");
+              }
+            },
+            "delete-button",
+          );
 
-    try {
-      if (id) {
-        await updateDoc(doc(db, "properties", id), propertyData);
-        showText(formMessage, "Property updated successfully.");
-      } else {
-        await addDoc(collection(db, "properties"), {
-          ...propertyData,
-          createdAt: serverTimestamp()
+          item.append(heading, info, message, propertyId, deleteButton);
+          enquiriesList.append(item);
         });
-
-        showText(formMessage, "Property added successfully.");
       }
 
-      resetForm();
-      await loadProperties();
+      async function loadDashboard() {
+        try {
+          await Promise.all([loadProperties(), loadEnquiries()]);
+          showText(statusMessage, "");
+        } catch (error) {
+          console.error(error);
 
-    } catch (error) {
-      console.error(error);
-      showText(formMessage, "Could not save property. Please try again.");
+          showText(
+            statusMessage,
+            "Unable to load dashboard data. Check your connection and permissions.",
+          );
+        }
+      }
 
-    } finally {
-      saveButton.disabled = false;
-    }
-  });
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          window.location.href = "/admin";
+          return;
+        }
 
-  async function loadEnquiries() {
-    const snapshot = await getDocs(collection(db, "enquiries"));
+        try {
+          const adminSnapshot = await getDoc(doc(db, "admins", user.uid));
 
-    enquiries = snapshot.docs.map((item) => ({
-      id: item.id,
-      ...item.data()
-    }));
-
-    showText(get("total-enquiries"), enquiries.length);
-
-    enquiriesList.replaceChildren();
-
-    if (!enquiries.length) {
-      showText(enquiriesList, "No enquiries received yet.");
-      return;
-    }
-
-    enquiries.forEach((enquiry) => {
-      const item = document.createElement("div");
-      item.className = "enquiry-item";
-
-      const heading = document.createElement("h3");
-      showText(heading, enquiry.name || "Customer enquiry");
-
-      const info = document.createElement("p");
-
-      showText(
-        info,
-        `Email: ${enquiry.email || "—"} | Phone: ${enquiry.phone || "—"}`
-      );
-
-      const message = document.createElement("p");
-      showText(message, `Message: ${enquiry.message || "—"}`);
-
-      const propertyId = document.createElement("p");
-
-      showText(
-        propertyId,
-        `Property ID: ${enquiry.propertyId || "General enquiry"}`
-      );
-
-      const deleteButton = makeButton(
-        "Delete Enquiry",
-        async () => {
-          if (!confirm("Delete this enquiry?")) return;
-
-          try {
-            await deleteDoc(doc(db, "enquiries", enquiry.id));
-            await loadEnquiries();
-          } catch (error) {
-            alert("Could not delete enquiry.");
-            console.error(error);
+          if (!adminSnapshot.exists()) {
+            await signOut(auth);
+            window.location.href = "/admin";
+            return;
           }
-        },
-        "delete-button"
-      );
 
-      item.append(
-        heading,
-        info,
-        message,
-        propertyId,
-        deleteButton
-      );
-
-      enquiriesList.append(item);
-    });
-  }
-
-  async function loadDashboard() {
-    try {
-      await Promise.all([
-        loadProperties(),
-        loadEnquiries()
-      ]);
-
-      showText(statusMessage, "");
-
-    } catch (error) {
-      console.error(error);
-
-      showText(
-        statusMessage,
-        "Unable to load dashboard data. Please check your connection and permissions."
-      );
-    }
-  }
-
-  onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      window.location.href = "/admin";
-      return;
-    }
-
-    try {
-      const adminSnapshot = await getDoc(
-        doc(db, "admins", user.uid)
-      );
-
-      if (!adminSnapshot.exists()) {
+          dashboardContent.hidden = false;
+          await loadDashboard();
+        } catch (error) {
+          console.error(error);
+          showText(statusMessage, "Unable to verify admin access.");
+        }
+      });
+      get("logout-button")?.addEventListener("click", async () => {
         await signOut(auth);
         window.location.href = "/admin";
-        return;
-      }
+      });
 
-      dashboardContent.hidden = false;
-      await loadDashboard();
-
-    } catch (error) {
-      console.error(error);
-      showText(statusMessage, "Unable to verify admin access.");
-    }
-  });
-
-  get("logout-button").addEventListener("click", async () => {
-    await signOut(auth);
-    window.location.href = "/admin";
-  });
-
-  get("reset-button").addEventListener("click", resetForm);
-  get("refresh-button").addEventListener("click", loadProperties);
-  get("refresh-enquiries").addEventListener("click", loadEnquiries);
-</script>
+      get("reset-button")?.addEventListener("click", resetForm);
+      get("refresh-button")?.addEventListener("click", loadProperties);
+      get("refresh-enquiries")?.addEventListener("click", loadEnquiries);
+    </script>
+  </body>
+</html>
